@@ -6,12 +6,23 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 dotenv.config();
 
 const app = express();
-app.use(cors());
+
+// ✅ Configure CORS properly
+app.use(
+  cors({
+    origin: ["http://localhost:5173", "https://your-frontend-domain.com"], // allow local + deployed frontend
+    methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type"],
+  })
+);
+
 app.use(express.json());
 
+// ✅ Gemini setup
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
+// ✅ API route
 app.post("/api/ask", async (req, res) => {
   try {
     const { question } = req.body;
@@ -30,7 +41,7 @@ ${question}
 
     const result = await model.generateContent(prompt);
 
-    // Safely check response
+    // ✅ Handle Gemini response safely
     const output =
       result?.response?.candidates?.[0]?.content?.parts?.[0]?.text ||
       result?.response?.text() ||
@@ -43,4 +54,6 @@ ${question}
   }
 });
 
-app.listen(5000, () => console.log("🚀 Backend running on port 5000"));
+// ✅ Use Render's PORT or fallback to 5000 locally
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Backend running on port ${PORT}`));
